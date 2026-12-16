@@ -5,7 +5,7 @@
 import {
   PANEL_W, PANEL_H, verticalGradient, radialGlow, paintStarfield,
   paintPottedPlant, paintHangingLantern, paintGrainAndVignette,
-  paintDustMotesInLight, roundedRectPath, seededRandom,
+  paintDustMotesInLight, roundedRectPath, seededRandom, paintForegroundFraming,
 } from './render.js';
 
 function paintGlassRibs(ctx, tint) {
@@ -256,6 +256,7 @@ export const glasshouseScenes = [
       ctx.beginPath(); ctx.arc(26, -8, 15, -1.2, 1.2); ctx.stroke();
       ctx.beginPath(); ctx.arc(0, -28, 17, Math.PI, 0); ctx.stroke();
       ctx.restore();
+      paintForegroundFraming(ctx, this.seed + 53, 'rgba(10,26,18,0.85)', 24);
       paintGrainAndVignette(ctx, this.seed);
     },
   },
@@ -443,6 +444,7 @@ export const glasshouseScenes = [
       ctx.moveTo(420, 432); ctx.lineTo(484, 432); ctx.lineTo(476, 468); ctx.lineTo(428, 468);
       ctx.closePath(); ctx.fill();
       paintOrchidStem(ctx, 452, 428, 92, v.has('orchid-white') ? '#e88bb0' : '#f6f0f4', 4, 16);
+      paintForegroundFraming(ctx, this.seed + 53, 'rgba(10,26,18,0.85)', 24);
       paintGrainAndVignette(ctx, this.seed);
     },
   },
@@ -636,6 +638,7 @@ export const glasshouseScenes = [
       // firefly clusters drifting through the middle air
       paintDustMotesInLight(ctx, 4411, 280, 262, 210, 84, 52, '#ffe9a8');
       paintDustMotesInLight(ctx, 4412, 140, 330, 90, 60, 26, '#c9f2c9');
+      paintForegroundFraming(ctx, this.seed + 53, 'rgba(10,26,18,0.85)', 24);
       paintGrainAndVignette(ctx, this.seed);
     },
   },

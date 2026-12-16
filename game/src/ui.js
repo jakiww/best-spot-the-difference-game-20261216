@@ -1,11 +1,12 @@
 // ui.js — the Atlas chrome around the two panels: brass header with the
 // streak flame, remaining counter medallion, timer bar that reddens under
-// pressure, fifteen-node progress map, hint button with cooldown sweep,
-// perfect-scene badges, and the title / map / victory screens. Everything
-// is canvas-drawn in one cohesive style.
+// pressure, eighteen-node progress map, hint button with cooldown sweep,
+// perfect-scene badges, world medals, Atlas-complete percentage, Marathon
+// pill, and the title / map / victory screens. Everything is canvas-drawn
+// in one cohesive style.
 
 import { PANEL_W, PANEL_H, radialGlow, roundedRectPath, paintGear } from './render.js';
-import { SCENES, WORLDS, TOTAL_DIFFERENCES } from './differences.js';
+import { SCENES, WORLDS, TOTAL_DIFFERENCES, atlasCompletePercent, worldMedal } from './differences.js';
 
 export const VIEW_W = 1280;
 export const VIEW_H = 720;
@@ -84,6 +85,52 @@ export function paintPerfectBadge(ctx, x, y, radius, label) {
   }
 }
 
+/** A world's bronze/silver/gold medal, earned by perfect scenes. */
+export function paintWorldMedal(ctx, x, y, medal, scale = 1) {
+  if (!medal) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.translate(-x, -y);
+  ctx.fillStyle = '#7a1c14';
+  ctx.beginPath();
+  ctx.moveTo(x - 9, y - 26); ctx.lineTo(x - 2, y - 26); ctx.lineTo(x, y - 8);
+  ctx.lineTo(x - 12, y - 8);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3a5a8a';
+  ctx.beginPath();
+  ctx.moveTo(x + 9, y - 26); ctx.lineTo(x + 2, y - 26); ctx.lineTo(x, y - 8);
+  ctx.lineTo(x + 12, y - 8);
+  ctx.closePath(); ctx.fill();
+  radialGlow(ctx, x, y + 4, 30, medal.color, 0.55);
+  ctx.fillStyle = medal.color;
+  ctx.beginPath(); ctx.arc(x, y + 4, 14, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,55,15,0.85)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(x, y + 4, 14, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y + 4, 9.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = 'rgba(90,55,15,0.9)';
+  ctx.font = 'bold 13px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('★', x, y + 9);
+  ctx.restore();
+}
+
+/** Pill naming the Marathon run: one shared clock, score and a half. */
+export function paintMarathonPill(ctx, x, y, sceneNumber) {
+  const label = `⏱ MARATHON ×1.5 · SCENE ${sceneNumber} OF 18 ON ONE CLOCK`;
+  ctx.font = 'bold 15px Georgia, serif';
+  const w = ctx.measureText(label).width + 34;
+  ctx.fillStyle = 'rgba(87,31,12,0.95)';
+  roundedRectPath(ctx, x, y, w, 32, 16); ctx.fill();
+  ctx.strokeStyle = '#ff9a5a'; ctx.lineWidth = 2.2;
+  roundedRectPath(ctx, x, y, w, 32, 16); ctx.stroke();
+  ctx.fillStyle = '#ffe3c9';
+  ctx.textAlign = 'left';
+  ctx.fillText(label, x + 17, y + 21);
+  return w;
+}
+
 /** Pill naming today's double-points Daily Drift scene. */
 export function paintDailyDriftPill(ctx, x, y, sceneTitle) {
   const label = `☀ DAILY DRIFT ×2 · ${sceneTitle}`;
@@ -112,7 +159,7 @@ function paintHeader(ctx, state) {
   ctx.textAlign = 'right';
   ctx.fillStyle = DIM;
   ctx.font = '600 14px Georgia, serif';
-  ctx.fillText(`SCENE ${state.sceneIndex + 1} OF 15 · ${TOTAL_DIFFERENCES} DRIFTS IN THE ATLAS`, 1240, 44);
+  ctx.fillText(`SCENE ${state.sceneIndex + 1}/18 · ${TOTAL_DIFFERENCES} DRIFTS · ATLAS ${atlasCompletePercent(state.completed)}%`, 1240, 44);
   ctx.fillStyle = INK;
   ctx.font = 'bold 26px Georgia, serif';
   ctx.fillText(`Score ${state.score.toLocaleString('en-US')}`, 1240, 78);
@@ -127,7 +174,9 @@ function paintHeader(ctx, state) {
     ctx.fillText(streakLabel, 1240 - scoreWidth - 34, 78);
     ctx.fillStyle = INK;
   }
-  if (state.sceneIndex === state.dailySceneIndex) {
+  if (state.marathon) {
+    paintMarathonPill(ctx, 336, 18, state.sceneIndex + 1);
+  } else if (state.sceneIndex === state.dailySceneIndex) {
     paintDailyDriftPill(ctx, 336, 18, scene.title);
   }
 }
@@ -278,14 +327,14 @@ function paintTimerBar(ctx, state) {
 }
 
 function paintProgressMap(ctx, state) {
-  const startX = 240;
-  const step = 56;
+  const startX = 224;
+  const step = 44;
   const y = 655;
   ctx.strokeStyle = 'rgba(201,162,77,0.45)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(startX, y);
-  ctx.lineTo(startX + 14 * step, y);
+  ctx.lineTo(startX + 17 * step, y);
   ctx.stroke();
   SCENES.forEach((scene, i) => {
     const x = startX + i * step;
@@ -294,9 +343,9 @@ function paintProgressMap(ctx, state) {
     const current = i === state.sceneIndex;
     if (current) radialGlow(ctx, x, y, 40, '#ffb84d', 0.65);
     ctx.fillStyle = done ? world.accent : current ? '#ffd98a' : '#3a3158';
-    ctx.beginPath(); ctx.arc(x, y, current ? 17 : 14, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, current ? 16 : 13, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = BRASS; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.arc(x, y, current ? 17 : 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, current ? 16 : 13, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = done || current ? '#241c42' : DIM;
     ctx.font = 'bold 14px Georgia, serif';
     ctx.textAlign = 'center';
@@ -308,9 +357,10 @@ function paintProgressMap(ctx, state) {
   WORLDS.forEach((world, wi) => {
     const x = startX + wi * 3 * step + step;
     ctx.fillStyle = world.accent;
-    ctx.font = '600 12px Georgia, serif';
+    ctx.font = '600 11px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(world.name.replace('The ', '').toUpperCase(), x, y - 30);
+    ctx.fillText(world.name.replace('The ', '').replace("Clockmaker's ", '').replace('Sunken ', '').toUpperCase(), x - 12, y - 30);
+    paintWorldMedal(ctx, x + 46, y - 24, worldMedal(state.perfectScenes, wi), 0.78);
   });
 }
 
@@ -377,7 +427,7 @@ export function paintPlayScreen(ctx, state, panels, time) {
   ctx.restore();
   paintCounterMedallion(ctx, state, time);
   paintTimerBar(ctx, state);
-  paintButton(ctx, MAP_BUTTON, 'Atlas Map', 'Esc · all 15 scenes', true, 0);
+  paintButton(ctx, MAP_BUTTON, 'Atlas Map', 'Esc · all 18 scenes', true, 0);
   const cooldown = Math.max(0, (state.hintReadyAt - state.now) / state.hintCooldown);
   paintButton(ctx, HINT_BUTTON, '✦ Hint',
     cooldown > 0 ? `ready in ${Math.ceil(state.hintReadyAt - state.now)}s` : 'H · −150 pts',
@@ -410,7 +460,7 @@ export function paintTitleScreen(ctx, state, panels, time) {
   ctx.fillText('ATLAS', VIEW_W / 2, 282);
   ctx.fillStyle = DIM;
   ctx.font = 'italic 21px Georgia, serif';
-  ctx.fillText('Fifteen scenes. Five worlds. One hundred and thirty-seven quiet drifts.', VIEW_W / 2, 326);
+  ctx.fillText('Eighteen scenes. Six worlds. One hundred and seventy-six quiet drifts.', VIEW_W / 2, 326);
   ctx.font = '18px Georgia, serif';
   ctx.fillText('Click a difference in either picture — or steer the reticle with arrow keys and press Enter.', VIEW_W / 2, 386);
   ctx.fillText('Hints cost points. Wrong guesses cost time. The clock always runs.', VIEW_W / 2, 416);
@@ -428,7 +478,7 @@ export function paintTitleScreen(ctx, state, panels, time) {
   ctx.restore();
   ctx.fillStyle = DIM;
   ctx.font = '600 14px Georgia, serif';
-  ctx.fillText('Observatory · Workshop · Map Library · Glasshouse · Sunken Archive', VIEW_W / 2, 576);
+  ctx.fillText('Observatory · Workshop · Map Library · Glasshouse · Sunken Archive · Ember Forge', VIEW_W / 2, 576);
 }
 
 export function paintMapScreen(ctx, state, time) {
@@ -440,51 +490,72 @@ export function paintMapScreen(ctx, state, time) {
   ctx.fillStyle = INK;
   ctx.font = 'bold 44px Georgia, serif';
   ctx.fillText('Choose a Scene', VIEW_W / 2, 114);
+  ctx.fillStyle = DIM;
+  ctx.font = '600 16px Georgia, serif';
+  ctx.fillText(`Atlas ${atlasCompletePercent(state.completed)}% charted · ${state.completed.size} of 18 scenes · ${state.perfectScenes.size} perfect`, VIEW_W / 2, 142);
   WORLDS.forEach((world, wi) => {
-    const x = 36 + wi * 246;
+    const x = 24 + wi * 206;
     ctx.fillStyle = world.accent;
-    ctx.font = 'bold 18px Georgia, serif';
-    ctx.fillText(world.name, x + 111, 172);
+    ctx.font = 'bold 15.5px Georgia, serif';
+    ctx.fillText(world.name, x + 95, 168);
     ctx.fillStyle = DIM;
-    ctx.font = 'italic 13px Georgia, serif';
-    ctx.fillText(world.motto, x + 111, 196);
+    ctx.font = 'italic 11.5px Georgia, serif';
+    ctx.fillText(world.motto, x + 95, 186);
+    paintWorldMedal(ctx, x + 95, 216, worldMedal(state.perfectScenes, wi), 0.82);
     for (let s = 0; s < 3; s++) {
       const index = wi * 3 + s;
       const scene = SCENES[index];
-      const y = 222 + s * 138;
+      const y = 238 + s * 124;
       const done = state.completed.has(index);
       const perfect = state.perfectScenes.has(index);
       const daily = index === state.dailySceneIndex;
       const current = index === state.sceneIndex;
       ctx.fillStyle = current ? '#3d2f5e' : '#26204a';
-      roundedRectPath(ctx, x, y, 222, 118, 16); ctx.fill();
+      roundedRectPath(ctx, x, y, 190, 106, 16); ctx.fill();
       ctx.strokeStyle = current ? '#ffd98a' : daily ? '#6ad9d2' : 'rgba(201,162,77,0.55)';
       ctx.lineWidth = current || daily ? 3.4 : 2.2;
-      roundedRectPath(ctx, x, y, 222, 118, 16); ctx.stroke();
+      roundedRectPath(ctx, x, y, 190, 106, 16); ctx.stroke();
       ctx.fillStyle = world.accent;
       ctx.font = 'bold 27px Georgia, serif';
       ctx.textAlign = 'left';
       ctx.fillText(String(index + 1), x + 16, y + 46);
       ctx.fillStyle = INK;
       ctx.font = 'bold 16.5px Georgia, serif';
-      ctx.fillText(scene.title, x + 54, y + 40);
+      // Shrink long titles to the card instead of spilling over its edge.
+      let titleSize = 14.5;
+      ctx.font = `bold ${titleSize}px Georgia, serif`;
+      while (ctx.measureText(scene.title).width > 134 && titleSize > 10.5) {
+        titleSize -= 0.5;
+        ctx.font = `bold ${titleSize}px Georgia, serif`;
+      }
+      ctx.fillText(scene.title, x + 48, y + 38);
       ctx.fillStyle = DIM;
       ctx.font = '600 14px Georgia, serif';
-      ctx.fillText(`${scene.diffs.length} differences`, x + 54, y + 66);
+      ctx.fillText(`${scene.diffs.length} differences`, x + 48, y + 62);
       ctx.fillStyle = perfect ? '#ffd98a' : done ? '#8ad9a8' : DIM;
       ctx.font = '600 14px Georgia, serif';
-      ctx.fillText(perfect ? '★ perfect' : done ? '✓ charted' : 'not yet charted', x + 54, y + 92);
+      ctx.fillText(perfect ? '★ perfect' : done ? '✓ charted' : 'not yet charted', x + 48, y + 86);
       if (daily) {
         ctx.fillStyle = '#6ad9d2';
         ctx.font = 'bold 12.5px Georgia, serif';
-        ctx.fillText('☀ DAILY ×2', x + 140, y + 92);
+        ctx.fillText('☀ DAILY ×2', x + 118, y + 86);
       }
       ctx.textAlign = 'center';
     }
   });
   ctx.fillStyle = DIM;
   ctx.font = '600 15px Georgia, serif';
-  ctx.fillText('Click a scene, or press 1–9, 0, −, =, Q, W, E  ·  Esc returns', VIEW_W / 2, 676);
+  // Marathon: the whole Atlas on one shared clock, score and a half.
+  ctx.fillStyle = state.marathon ? '#571f0c' : '#3d2f5e';
+  roundedRectPath(ctx, VIEW_W / 2 - 300, 624, 600, 52, 26); ctx.fill();
+  ctx.strokeStyle = '#ff9a5a'; ctx.lineWidth = 2.6;
+  roundedRectPath(ctx, VIEW_W / 2 - 300, 624, 600, 52, 26); ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 20px Georgia, serif';
+  ctx.fillText('⏱  MARATHON — all 18 scenes on one clock · score ×1.5  (T)', VIEW_W / 2, 657);
+  ctx.fillStyle = DIM;
+  ctx.font = '600 15px Georgia, serif';
+  ctx.fillText('Click a scene, or press 1–9, 0, −, =, Q, W, E, R, Y, U  ·  Esc returns', VIEW_W / 2, 700);
 }
 
 export function paintWinScreen(ctx, state, panels, time) {
@@ -493,7 +564,7 @@ export function paintWinScreen(ctx, state, panels, time) {
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   radialGlow(ctx, VIEW_W / 2, 300, 340, '#ffb84d', 0.45);
   const scene = SCENES[state.sceneIndex];
-  const allDone = state.completed.size >= 15;
+  const allDone = state.completed.size >= 18;
   ctx.textAlign = 'center';
   ctx.fillStyle = BRASS;
   ctx.font = '600 17px Georgia, serif';
@@ -505,7 +576,7 @@ export function paintWinScreen(ctx, state, panels, time) {
   ctx.font = 'italic 20px Georgia, serif';
   ctx.fillText(
     allDone
-      ? `All ${TOTAL_DIFFERENCES} differences across fifteen scenes — final score ${state.score.toLocaleString('en-US')}.`
+      ? `All ${TOTAL_DIFFERENCES} differences across eighteen scenes — final score ${state.score.toLocaleString('en-US')}.`
       : `All ${scene.diffs.length} differences found with ${Math.ceil(state.timeLeft)}s to spare · score ${state.score.toLocaleString('en-US')}`,
     VIEW_W / 2, 342);
   if (state.lastScenePerfect) {

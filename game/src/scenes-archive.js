@@ -8,7 +8,7 @@ import {
   paintBookshelfRow, paintGrainAndVignette, paintDustMotesInLight,
   paintLightRaysUnderWater, paintBubbleTrail, paintCoralBranch,
   paintSeaweedFronds, paintJellyfish, paintFishSchool,
-  roundedRectPath, seededRandom,
+  roundedRectPath, seededRandom, paintForegroundFraming,
 } from './render.js';
 
 const BOOK_PALETTE = ['#2e6e6a', '#7a4a6e', '#c9a24d', '#3a5a8a', '#8a4a3a', '#4a7a5a'];
@@ -343,6 +343,7 @@ export const archiveScenes = [
       ctx.restore();
       paintSeaweedFronds(ctx, 73, 24, 470, 5, 120, '#2e7a5a');
       paintSeaweedFronds(ctx, 79, 536, 470, 4, 96, '#358a64');
+      paintForegroundFraming(ctx, this.seed + 41, 'rgba(6,22,30,0.88)', 26);
       paintGrainAndVignette(ctx, this.seed);
     },
   },
@@ -534,6 +535,7 @@ export const archiveScenes = [
       paintSeaweedFronds(ctx, 97, 516, 470, 5, 150, '#2e7a5a');
       paintSeaweedFronds(ctx, 101, 36, 470, 4, 104, '#358a64');
       paintBubbleTrail(ctx, 103, 388, 420, 10, 210);
+      paintForegroundFraming(ctx, this.seed + 41, 'rgba(6,22,30,0.88)', 26);
       paintGrainAndVignette(ctx, this.seed);
     },
   },
@@ -562,7 +564,7 @@ export const archiveScenes = [
         [0, '#1d5a6e'], [0.55, '#143c50'], [1, '#0c2838'],
       ]);
       paintLightRaysUnderWater(ctx, 107, 5, 0.2);
-      paintDustMotesInLight(ctx, 5523, 280, 210, 270, 210, 90, '#ffe9b8');
+      paintDustMotesInLight(ctx, 5523, 280, 210, 270, 210, 130, '#ffe9b8');
       // the great vault door, round as a clock face
       radialGlow(ctx, 280, 196, 190, '#c9a24d', 0.3);
       ctx.fillStyle = '#5a4a2e';
@@ -700,6 +702,7 @@ export const archiveScenes = [
       paintCoralBranch(ctx, 36, 452, 0.95, '#e8a24d');
       paintSeaweedFronds(ctx, 113, 528, 470, 4, 120, '#2e7a5a');
       paintFishSchool(ctx, 127, 96, 70, 8, '#ffd98a', 1);
+      paintForegroundFraming(ctx, this.seed + 41, 'rgba(6,22,30,0.88)', 26);
       paintGrainAndVignette(ctx, this.seed);
     },
   },

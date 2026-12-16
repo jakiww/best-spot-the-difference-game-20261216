@@ -1,5 +1,5 @@
 // The Clockmaker's Atlas — make.fun hand-in program (Node 22, stdlib only).
-// Fifteen scenes, five worlds, 137 drifts; the Sunken Archive closes it.
+// Eighteen scenes, six worlds, 176 drifts; the Ember Forge closes it.
 //
 // The game is the game/ folder beside this file: a static, offline canvas
 // game (game/index.html plus its ES modules, no library, no network). This

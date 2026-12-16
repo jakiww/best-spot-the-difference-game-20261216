@@ -56,6 +56,17 @@ export function playArchiveBubbles() {
   }
 }
 
+/** An anvil clang and low fire-rumble for entering the Ember Forge. */
+export function playForgeClang() {
+  const ctx = ensureContext();
+  if (!ctx) return;
+  for (const [freq, delay, gain] of [[2093, 0, 0.09], [1568, 0.02, 0.07], [2637, 0.05, 0.05]]) {
+    tone(freq, ctx.currentTime + delay, 0.7, 'triangle', gain);
+  }
+  tone(73, ctx.currentTime, 0.9, 'sine', 0.14);
+  tone(98, ctx.currentTime + 0.12, 0.8, 'sine', 0.1);
+}
+
 export function playWrongThunk() {
   const ctx = ensureContext();
   if (!ctx) return;

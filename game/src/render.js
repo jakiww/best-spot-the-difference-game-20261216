@@ -550,6 +550,202 @@ export function paintFishSchool(ctx, seed, cx, cy, count, color, direction) {
   }
 }
 
+/** Rising ember sparks over the forge: seeded, brighter near the floor. */
+export function paintEmberParticles(ctx, seed, count, baseY) {
+  const rnd = seededRandom(seed);
+  for (let i = 0; i < count; i++) {
+    const x = rnd() * PANEL_W;
+    const rise = Math.pow(rnd(), 1.6);
+    const y = baseY - rise * (baseY - 24);
+    const r = 1 + rnd() * 2.6 * (1 - rise * 0.55);
+    const hue = ['#ffd98a', '#ffb84d', '#ff7a3d', '#ff5a2e'][Math.floor(rnd() * 4)];
+    radialGlow(ctx, x, y, r * 5, hue, 0.32 * (1 - rise * 0.6));
+    ctx.save();
+    ctx.globalAlpha = 0.55 + rnd() * 0.45;
+    ctx.fillStyle = hue;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** A river of lava: dark crust plates drifting on a glowing melt. */
+export function paintLavaFlow(ctx, seed, y, h) {
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, '#ffb84d');
+  g.addColorStop(0.35, '#ff7a2e');
+  g.addColorStop(1, '#b02e12');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, y, PANEL_W, h);
+  radialGlow(ctx, PANEL_W / 2, y + h / 2, PANEL_W * 0.62, '#ff8a3d', 0.5);
+  const rnd = seededRandom(seed);
+  ctx.fillStyle = 'rgba(46,18,14,0.92)';
+  for (let i = 0; i < 34; i++) {
+    const px = rnd() * PANEL_W;
+    const py = y + 4 + rnd() * (h - 10);
+    const pw = 26 + rnd() * 74;
+    const ph = 5 + rnd() * 9;
+    ctx.beginPath();
+    ctx.moveTo(px - pw / 2, py);
+    ctx.lineTo(px - pw * 0.18, py - ph / 2);
+    ctx.lineTo(px + pw * 0.3, py - ph * 0.34);
+    ctx.lineTo(px + pw / 2, py + ph * 0.2);
+    ctx.lineTo(px + pw * 0.1, py + ph / 2);
+    ctx.lineTo(px - pw * 0.34, py + ph * 0.4);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255,230,170,0.8)';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 12; i++) {
+    const sx = rnd() * PANEL_W;
+    const sy = y + 6 + rnd() * (h - 12);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(sx + 30 + rnd() * 50, sy + (rnd() - 0.5) * 8, sx + 70 + rnd() * 80, sy + (rnd() - 0.5) * 10);
+    ctx.stroke();
+  }
+}
+
+/** Hexagonal basalt columns, the forge's black organ pipes. */
+export function paintBasaltColumns(ctx, seed, baseY, color, count) {
+  const rnd = seededRandom(seed);
+  for (let i = 0; i < count; i++) {
+    const x = (i / count) * PANEL_W + rnd() * 26;
+    const w = 30 + rnd() * 30;
+    const h = 70 + rnd() * 190;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, baseY);
+    ctx.lineTo(x - w / 2, baseY - h + w * 0.3);
+    ctx.lineTo(x, baseY - h);
+    ctx.lineTo(x + w / 2, baseY - h + w * 0.3);
+    ctx.lineTo(x + w / 2, baseY);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,150,90,0.16)';
+    ctx.fillRect(x - w / 2, baseY - h + w * 0.3, 4, h - w * 0.3);
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 1.6;
+    for (let joint = 1; joint < 4; joint++) {
+      const jy = baseY - (h / 4) * joint;
+      ctx.beginPath(); ctx.moveTo(x - w / 2, jy); ctx.lineTo(x + w / 2, jy - 5); ctx.stroke();
+    }
+  }
+}
+
+/**
+ * Dark foreground framing: jagged rock silhouettes crowding the panel
+ * corners, so the scene reads as a place you peer into. Seeded and
+ * identical in both panels; kept clear of the panel centre.
+ */
+export function paintForegroundFraming(ctx, seed, color, depth) {
+  const rnd = seededRandom(seed);
+  ctx.fillStyle = color;
+  for (const side of [0, 1]) {
+    ctx.beginPath();
+    const edgeX = side === 0 ? -6 : PANEL_W + 6;
+    const dir = side === 0 ? 1 : -1;
+    ctx.moveTo(edgeX, -6);
+    let y = -6;
+    while (y < PANEL_H + 6) {
+      y += 34 + rnd() * 52;
+      const inset = (0.25 + rnd() * 0.75) * depth * (y > PANEL_H * 0.62 ? 1.25 : 0.8);
+      ctx.lineTo(edgeX + dir * inset, Math.min(y, PANEL_H + 6));
+    }
+    ctx.lineTo(edgeX, PANEL_H + 6);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.moveTo(-6, PANEL_H + 6);
+  for (let x = -6; x <= PANEL_W + 6; x += 44) {
+    const cornerBoost = Math.pow(Math.abs(x - PANEL_W / 2) / (PANEL_W / 2), 3) * depth * 0.9;
+    ctx.lineTo(x, PANEL_H + 6 - cornerBoost - rnd() * 13);
+  }
+  ctx.lineTo(PANEL_W + 6, PANEL_H + 6);
+  ctx.closePath(); ctx.fill();
+}
+
+/** A sleeping dragon silhouette, curled around whatever it guards. */
+export function paintSleepingDragon(ctx, x, y, scale, bodyColor, bellyColor, eyeOpen) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  // tail curling around the front
+  ctx.strokeStyle = bodyColor;
+  ctx.lineWidth = 17;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-72, 26);
+  ctx.quadraticCurveTo(-96, -6, -58, -26);
+  ctx.stroke();
+  ctx.fillStyle = bodyColor;
+  ctx.beginPath();
+  ctx.moveTo(-58, -26); ctx.lineTo(-82, -44); ctx.lineTo(-44, -40);
+  ctx.closePath(); ctx.fill();
+  // haunch and back
+  ctx.beginPath(); ctx.ellipse(0, 8, 76, 42, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-34, -16, 44, 34, -0.3, 0, Math.PI * 2); ctx.fill();
+  // folded wing, membrane lighter than the hide so it reads at a glance
+  ctx.fillStyle = 'rgba(255,150,90,0.38)';
+  ctx.beginPath();
+  ctx.moveTo(-52, -34);
+  ctx.quadraticCurveTo(-6, -88, 44, -66);
+  ctx.quadraticCurveTo(10, -48, 26, -22);
+  ctx.quadraticCurveTo(-16, -34, -52, -34);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,220,190,0.65)';
+  ctx.lineWidth = 2.4;
+  for (const t of [0.25, 0.55, 0.85]) {
+    ctx.beginPath();
+    ctx.moveTo(-52 + t * 30, -34);
+    ctx.quadraticCurveTo(-20 + t * 40, -70, 44 - t * 14, -66 + t * 18);
+    ctx.stroke();
+  }
+  // belly plates
+  ctx.fillStyle = bellyColor;
+  ctx.beginPath(); ctx.ellipse(18, 22, 48, 26, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,50,20,0.45)';
+  ctx.lineWidth = 2.2;
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.arc(18 + i * 17, 22, 15, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.stroke();
+  }
+  // neck and head resting on the pile
+  ctx.fillStyle = bodyColor;
+  ctx.beginPath(); ctx.ellipse(66, -22, 30, 24, 0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(96, -8, 30, 17, 0.16, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(72, -38); ctx.lineTo(58, -62); ctx.lineTo(88, -44);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(92, -40); ctx.lineTo(86, -64); ctx.lineTo(108, -42);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f2e2c4';
+  for (const tx of [104, 116]) {
+    ctx.beginPath();
+    ctx.moveTo(tx, 4); ctx.lineTo(tx + 6, 4); ctx.lineTo(tx + 3, 13);
+    ctx.closePath(); ctx.fill();
+  }
+  if (eyeOpen) {
+    ctx.fillStyle = '#ffd98a';
+    ctx.beginPath(); ctx.arc(88, -16, 6.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1c0f08';
+    ctx.beginPath(); ctx.ellipse(88, -16, 2, 5.4, 0, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.strokeStyle = 'rgba(20,8,4,0.85)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(88, -18, 7, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke();
+  }
+  // nostril smoke curl
+  ctx.strokeStyle = 'rgba(240,225,210,0.5)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(122, -14);
+  ctx.quadraticCurveTo(140, -30, 130, -46);
+  ctx.quadraticCurveTo(122, -58, 134, -68);
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function paintDustMotesInLight(ctx, seed, cx, cy, spreadX, spreadY, count, tint) {
   const rnd = seededRandom(seed);
   for (let i = 0; i < count; i++) {
