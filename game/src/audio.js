@@ -1,0 +1,80 @@
+// audio.js — tiny WebAudio chimes, synthesized offline: a soft tick-tock
+// heartbeat, a bell for each find, a dull thunk for a wrong guess.
+
+let context = null;
+let muted = false;
+let tickParity = false;
+
+function ensureContext() {
+  if (!context) {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return null;
+    context = new AudioCtor();
+  }
+  if (context.state === 'suspended') context.resume();
+  return context;
+}
+
+function tone(frequency, startAt, duration, type, gain) {
+  const ctx = ensureContext();
+  if (!ctx || muted) return;
+  const oscillator = ctx.createOscillator();
+  const envelope = ctx.createGain();
+  oscillator.type = type;
+  oscillator.frequency.value = frequency;
+  envelope.gain.setValueAtTime(0, startAt);
+  envelope.gain.linearRampToValueAtTime(gain, startAt + 0.012);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+  oscillator.connect(envelope).connect(ctx.destination);
+  oscillator.start(startAt);
+  oscillator.stop(startAt + duration + 0.05);
+}
+
+export function playFindChime(combo) {
+  const ctx = ensureContext();
+  if (!ctx) return;
+  const base = 660 * Math.pow(1.059, Math.min(combo, 8));
+  tone(base, ctx.currentTime, 0.34, 'sine', 0.16);
+  tone(base * 1.5, ctx.currentTime + 0.07, 0.42, 'sine', 0.12);
+  tone(base * 2, ctx.currentTime + 0.14, 0.5, 'triangle', 0.07);
+}
+
+export function playWrongThunk() {
+  const ctx = ensureContext();
+  if (!ctx) return;
+  tone(140, ctx.currentTime, 0.22, 'triangle', 0.14);
+  tone(96, ctx.currentTime + 0.05, 0.3, 'sine', 0.12);
+}
+
+export function playHintSparkle() {
+  const ctx = ensureContext();
+  if (!ctx) return;
+  for (let i = 0; i < 4; i++) {
+    tone(1180 + i * 240, ctx.currentTime + i * 0.06, 0.3, 'sine', 0.07);
+  }
+}
+
+export function playSceneComplete() {
+  const ctx = ensureContext();
+  if (!ctx) return;
+  [523, 659, 784, 1046].forEach((note, i) => {
+    tone(note, ctx.currentTime + i * 0.13, 0.55, 'triangle', 0.13);
+  });
+}
+
+export function playUrgentTick() {
+  const ctx = ensureContext();
+  if (!ctx) return;
+  // Two alternating pitches, like a real escapement: tick, then tock.
+  tickParity = !tickParity;
+  tone(tickParity ? 1040 : 880, ctx.currentTime, 0.07, 'square', 0.035);
+}
+
+export function toggleMute() {
+  muted = !muted;
+  return muted;
+}
+
+export function isMuted() {
+  return muted;
+}
