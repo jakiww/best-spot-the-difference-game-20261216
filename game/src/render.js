@@ -369,7 +369,7 @@ export function paintOwl(ctx, x, y, scale, bodyColor, awake) {
   ctx.closePath(); ctx.fill();
 }
 
-export function paintGrainAndVignette(ctx, seed) {
+export function paintGrainAndVignette(ctx, seed, vignetteAlpha = 0.42) {
   const rnd = seededRandom(seed * 31 + 7);
   ctx.save();
   ctx.globalAlpha = 0.05;
@@ -381,7 +381,8 @@ export function paintGrainAndVignette(ctx, seed) {
   ctx.restore();
   const g = ctx.createRadialGradient(PANEL_W / 2, PANEL_H / 2, PANEL_H * 0.42, PANEL_W / 2, PANEL_H / 2, PANEL_H * 0.95);
   g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(8,6,18,0.42)');
+  // Bright Frostbound scenes pass a lighter alpha so the snow stays snow.
+  g.addColorStop(1, `rgba(8,6,18,${vignetteAlpha})`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, PANEL_W, PANEL_H);
 }
@@ -763,4 +764,279 @@ export function paintDustMotesInLight(ctx, seed, cx, cy, spreadX, spreadY, count
     ctx.fill();
     ctx.restore();
   }
+}
+
+/**
+ * Aurora ribbons over the Frostbound Station: three wavy translucent
+ * curtains with seeded vertical light-streaks hanging from each band.
+ * The caller picks the palette, so a drift can swing the whole sky from
+ * green to violet while every streak stays in place.
+ */
+export function paintAuroraRibbons(ctx, seed, baseY, colors, alpha) {
+  const rnd = seededRandom(seed);
+  ctx.save();
+  colors.forEach((color, band) => {
+    const phase = band * 1.7 + 0.6;
+    const thickness = 46 - band * 9;
+    const topAt = (x) => baseY + band * 30 + Math.sin(x * 0.011 + phase) * 17
+      + Math.sin(x * 0.027 + phase * 2) * 6;
+    const g = ctx.createLinearGradient(0, baseY + band * 30 - 24, 0, baseY + band * 30 + thickness + 26);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = alpha * (1 - band * 0.18);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-24, topAt(-24));
+    for (let x = -24; x <= PANEL_W + 24; x += 36) ctx.lineTo(x, topAt(x));
+    for (let x = PANEL_W + 24; x >= -24; x -= 36) {
+      ctx.lineTo(x, topAt(x) + thickness + Math.sin(x * 0.02 + phase) * 9);
+    }
+    ctx.closePath(); ctx.fill();
+    // curtain streaks: thin rays dropping from the band's lower edge
+    ctx.strokeStyle = color;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 34; i++) {
+      const x = rnd() * PANEL_W;
+      const len = 16 + rnd() * 44;
+      ctx.globalAlpha = alpha * (0.16 + rnd() * 0.3);
+      ctx.lineWidth = 2 + rnd() * 3.4;
+      ctx.beginPath();
+      ctx.moveTo(x, topAt(x) + thickness * 0.55);
+      ctx.lineTo(x + (rnd() - 0.5) * 7, topAt(x) + thickness * 0.55 + len);
+      ctx.stroke();
+    }
+  });
+  ctx.restore();
+}
+
+/** Falling snow: seeded flakes, a few large enough to sparkle. */
+export function paintSnowfall(ctx, seed, count, alpha) {
+  const rnd = seededRandom(seed);
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < count; i++) {
+    const x = rnd() * PANEL_W;
+    const y = rnd() * PANEL_H;
+    const r = 0.9 + rnd() * 2.5;
+    ctx.globalAlpha = alpha * (0.35 + rnd() * 0.65);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    if (r > 2.9) {
+      ctx.globalAlpha = alpha * 0.5;
+      ctx.fillRect(x - r * 2.6, y - 0.7, r * 5.2, 1.4);
+      ctx.fillRect(x - 0.7, y - r * 2.6, 1.4, r * 5.2);
+    }
+  }
+  ctx.restore();
+}
+
+/** A row of icicles hanging from an eave, seeded lengths. */
+export function paintIcicles(ctx, seed, x, y, w, count, maxLen) {
+  const rnd = seededRandom(seed);
+  for (let i = 0; i < count; i++) {
+    const ix = x + (i / Math.max(1, count - 1)) * w + (rnd() - 0.5) * 7;
+    const len = maxLen * (0.42 + rnd() * 0.58);
+    const half = 3.4 + rnd() * 3.2;
+    const g = ctx.createLinearGradient(ix, y, ix, y + len);
+    g.addColorStop(0, 'rgba(226,244,255,0.95)');
+    g.addColorStop(1, 'rgba(150,205,240,0.55)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(ix - half, y);
+    ctx.lineTo(ix + half, y);
+    ctx.lineTo(ix + (rnd() - 0.5) * 3, y + len);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(ix - half * 0.4, y + 2); ctx.lineTo(ix, y + len * 0.8); ctx.stroke();
+  }
+}
+
+/**
+ * A snow-laden pine: dark teal tiers, each carrying a white cap along
+ * its upper edge so the tree reads bright against a pale sky.
+ */
+export function paintPineTreeSnowy(ctx, x, baseY, h, bodyColor) {
+  ctx.fillStyle = '#4a3421';
+  ctx.fillRect(x - h * 0.028, baseY - h * 0.14, h * 0.056, h * 0.14);
+  const tiers = 4;
+  for (let t = 0; t < tiers; t++) {
+    const tierBase = baseY - h * 0.08 - t * h * 0.21;
+    const tierTop = tierBase - h * 0.34;
+    const half = h * (0.30 - t * 0.055);
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.moveTo(x, tierTop);
+    ctx.lineTo(x + half, tierBase);
+    ctx.quadraticCurveTo(x, tierBase - h * 0.045, x - half, tierBase);
+    ctx.closePath(); ctx.fill();
+    // snow resting on the tier's shoulders
+    ctx.strokeStyle = 'rgba(244,250,255,0.92)';
+    ctx.lineWidth = Math.max(2.4, h * 0.028);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - half * 0.82, tierBase - h * 0.055);
+    ctx.quadraticCurveTo(x - half * 0.3, tierTop + h * 0.13, x, tierTop + h * 0.045);
+    ctx.quadraticCurveTo(x + half * 0.3, tierTop + h * 0.13, x + half * 0.82, tierBase - h * 0.055);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(x, baseY - h * 0.99, h * 0.035, 0, Math.PI * 2); ctx.fill();
+}
+
+/**
+ * Rolling snow ground: pale mounds with blue shadow hollows and seeded
+ * sparkles, so a bright floor still has texture at thumbnail size.
+ */
+export function paintSnowDrift(ctx, seed, baseY, color, shadowColor) {
+  const rnd = seededRandom(seed);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(-10, PANEL_H + 10);
+  ctx.lineTo(-10, baseY + 14);
+  for (let x = -10; x <= PANEL_W + 10; x += 62) {
+    ctx.quadraticCurveTo(x + 31, baseY - 8 - rnd() * 17, x + 62, baseY + 10 + rnd() * 9);
+  }
+  ctx.lineTo(PANEL_W + 10, PANEL_H + 10);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = shadowColor;
+  for (let i = 0; i < 15; i++) {
+    const x = rnd() * PANEL_W;
+    const y = baseY + 26 + rnd() * (PANEL_H - baseY - 40);
+    ctx.beginPath();
+    ctx.ellipse(x, y, 26 + rnd() * 52, 5 + rnd() * 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 90; i++) {
+    ctx.save();
+    ctx.globalAlpha = 0.35 + rnd() * 0.6;
+    ctx.beginPath();
+    ctx.arc(rnd() * PANEL_W, baseY + 8 + rnd() * (PANEL_H - baseY - 14), 1 + rnd() * 1.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** Snowbanks crowding the bottom corners — bright foreground framing. */
+export function paintSnowBankForeground(ctx, seed) {
+  const rnd = seededRandom(seed);
+  ctx.fillStyle = 'rgba(238,247,255,0.96)';
+  for (const side of [0, 1]) {
+    const cx = side === 0 ? -34 : PANEL_W + 34;
+    for (let i = 0; i < 5; i++) {
+      const x = cx + (side === 0 ? 1 : -1) * i * 30 + (rnd() - 0.5) * 14;
+      const y = PANEL_H + 16 - i * 7 - rnd() * 10;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 74 - i * 9, 40 - i * 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = 'rgba(168,205,238,0.5)';
+  for (let i = 0; i < 8; i++) {
+    const left = i % 2 === 0;
+    ctx.beginPath();
+    ctx.ellipse(left ? 18 + rnd() * 90 : PANEL_W - 18 - rnd() * 90,
+      PANEL_H - 8 - rnd() * 26, 22 + rnd() * 26, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Frost ferns creeping in from a window pane's corners. */
+export function paintFrostedGlassCorners(ctx, x, y, w, h, alpha) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  for (const [cx, cy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, w * 0.52);
+    g.addColorStop(0, `rgba(240,250,255,${alpha})`);
+    g.addColorStop(1, 'rgba(240,250,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+  }
+  ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, alpha + 0.25)})`;
+  ctx.lineWidth = 1.5;
+  const rnd = seededRandom(Math.floor(x * 3 + y * 7));
+  for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
+    for (let i = 0; i < 5; i++) {
+      const len = (0.2 + rnd() * 0.3) * w;
+      const spread = (rnd() - 0.5) * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + dx * len * Math.cos(spread), cy + dy * len * Math.sin(Math.abs(spread) + 0.35));
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/** A strapped travelling suitcase with stickers and a snow cap. */
+export function paintSuitcase(ctx, x, y, w, h, color, angle, snowy) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = color;
+  roundedRectPath(ctx, -w / 2, -h / 2, w, h, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.20)';
+  ctx.fillRect(-w / 2 + 3, -h / 2 + 3, w - 6, 5);
+  ctx.fillStyle = 'rgba(30,20,14,0.75)';
+  for (const dx of [-w * 0.3, w * 0.3]) ctx.fillRect(dx - 3.4, -h / 2, 6.8, h);
+  ctx.strokeStyle = 'rgba(30,20,14,0.85)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-13, -h / 2);
+  ctx.quadraticCurveTo(0, -h / 2 - 15, 13, -h / 2);
+  ctx.stroke();
+  ctx.fillStyle = '#f2e2b8';
+  ctx.save();
+  ctx.translate(-w * 0.13, h * 0.08);
+  ctx.rotate(-0.16);
+  ctx.fillRect(-11, -7, 22, 14);
+  ctx.fillStyle = '#b03a2e';
+  ctx.fillRect(-11, -7, 22, 4);
+  ctx.restore();
+  ctx.fillStyle = '#ffe9a8';
+  ctx.beginPath(); ctx.arc(w * 0.14, -h * 0.16, 6.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2c4a6e';
+  ctx.font = 'bold 8px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('★', w * 0.14, -h * 0.16 + 3);
+  if (snowy) {
+    ctx.fillStyle = 'rgba(246,251,255,0.95)';
+    ctx.beginPath();
+    ctx.ellipse(0, -h / 2 - 1, w * 0.46, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** A snow-capped platform lamp: iron post, warm glass, brass finial. */
+export function paintPlatformLamp(ctx, x, baseY, h, lit) {
+  ctx.fillStyle = '#22344a';
+  ctx.beginPath();
+  ctx.moveTo(x - 13, baseY); ctx.lineTo(x - 6, baseY - 16);
+  ctx.lineTo(x + 6, baseY - 16); ctx.lineTo(x + 13, baseY);
+  ctx.closePath(); ctx.fill();
+  ctx.fillRect(x - 3.4, baseY - h + 34, 6.8, h - 46);
+  ctx.fillRect(x - 9, baseY - h + 58, 18, 6);
+  const ly = baseY - h + 16;
+  if (lit) radialGlow(ctx, x, ly, 66, '#ffb84d', 0.65);
+  ctx.fillStyle = lit ? '#ffd98a' : '#8aa4ba';
+  ctx.beginPath();
+  ctx.moveTo(x - 14, ly + 18); ctx.lineTo(x - 10, ly - 14);
+  ctx.lineTo(x + 10, ly - 14); ctx.lineTo(x + 14, ly + 18);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#22344a';
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, ly - 14); ctx.lineTo(x, ly + 18); ctx.stroke();
+  ctx.fillStyle = '#22344a';
+  ctx.beginPath();
+  ctx.moveTo(x - 19, ly - 13); ctx.lineTo(x, ly - 30); ctx.lineTo(x + 19, ly - 13);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(246,251,255,0.95)';
+  ctx.beginPath();
+  ctx.moveTo(x - 15, ly - 17); ctx.quadraticCurveTo(x, ly - 33, x + 15, ly - 17);
+  ctx.quadraticCurveTo(x, ly - 22, x - 15, ly - 17);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#c9a24d';
+  ctx.beginPath(); ctx.arc(x, ly - 33, 4, 0, Math.PI * 2); ctx.fill();
 }

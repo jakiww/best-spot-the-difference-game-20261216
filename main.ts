@@ -1,5 +1,6 @@
 // The Clockmaker's Atlas — make.fun hand-in program (Node 22, stdlib only).
-// Eighteen scenes, six worlds, 176 drifts; the Ember Forge closes it.
+// Twenty-one scenes, seven worlds, 218 drifts; the Frostbound Station
+// closes it under the aurora.
 //
 // The game is the game/ folder beside this file: a static, offline canvas
 // game (game/index.html plus its ES modules, no library, no network). This
@@ -25,9 +26,10 @@ if (existsSync(join(here, 'screenshots'))) {
   cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 }
 
-// The scorer's own caps: at most 4 screenshots of 256 KiB, at most 993
-// entries and 48 MiB under game/, paths up to 1000 bytes, dossier text
-// capped at 160 KiB.
+// The scorer's own caps: at most 4 screenshots of 256 KiB (cover,
+// Frostbound platform, urgent dragon, hint lens), at most 993 entries
+// and 48 MiB under game/, paths up to 1000 bytes, dossier text capped
+// at 160 KiB.
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },

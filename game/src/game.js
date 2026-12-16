@@ -1,12 +1,14 @@
-// game.js — state and rules for The Clockmaker's Atlas: eighteen scenes,
-// click-or-reticle hunting, streak scoring with a visible flame, perfect-
-// scene badges and world medals, a date-seeded Daily Drift worth double,
-// Marathon mode (the whole Atlas on one shared clock, score and a half),
-// hint cooldowns, a clock that always runs, and deterministic ?shot=
-// staging for screenshots.
+// game.js — state and rules for The Clockmaker's Atlas: twenty-one
+// scenes, click-or-reticle hunting, streak scoring with a visible flame,
+// perfect-scene badges, world medals and time stars for fast finishes,
+// a date-seeded Daily Drift worth double, Marathon mode (the whole
+// Atlas on one shared clock, score and a half), hint cooldowns, a clock
+// that always runs, and deterministic ?shot= staging for screenshots.
 
 import { PANEL_W, PANEL_H } from './render.js';
-import { SCENES, sceneTimeLimit, differenceAt, validateAtlas } from './differences.js';
+import {
+  SCENES, sceneTimeLimit, differenceAt, validateAtlas, timeStarsForScene,
+} from './differences.js';
 import {
   VIEW_W, VIEW_H, LEFT_PANEL, RIGHT_PANEL, HINT_BUTTON, MAP_BUTTON,
   paintPlayScreen, paintTitleScreen, paintMapScreen, paintWinScreen,
@@ -14,7 +16,7 @@ import {
 } from './ui.js';
 import {
   playFindChime, playWrongThunk, playHintSparkle, playSceneComplete,
-  playUrgentTick, playArchiveBubbles, playForgeClang, toggleMute,
+  playUrgentTick, playArchiveBubbles, playForgeClang, playFrostChime, toggleMute,
 } from './audio.js';
 
 const HINT_COOLDOWN_SECONDS = 18;
@@ -44,6 +46,10 @@ export function createGame(canvas, statusElement) {
     foundAt: new Map(),
     completed: new Set(),
     perfectScenes: new Set(),
+    // Best time-star count per charted scene (1–3), shown on the win
+    // screen, the map cards and the progress nodes.
+    sceneStars: new Map(),
+    lastSceneStars: 0,
     wrongGuessesThisScene: 0,
     hintsThisScene: 0,
     lastScenePerfect: false,
@@ -85,15 +91,16 @@ export function createGame(canvas, statusElement) {
   const MARATHON_START_CLOCK = 150;
   const MARATHON_SCENE_BONUS = 55;
 
-  /** Marathon: eighteen scenes, one shared clock, score and a half. */
+  /** Marathon: twenty-one scenes, one shared clock, score and a half. */
   function startMarathon() {
     state.marathon = true;
     state.marathonClock = MARATHON_START_CLOCK;
     state.completed = new Set();
     state.perfectScenes = new Set();
+    state.sceneStars = new Map();
     startScene(0, false);
     showMessage('Marathon — one clock for the whole Atlas. Every scene banks 55s.', 3.4);
-    announce('Marathon started. One clock for eighteen scenes.');
+    announce('Marathon started. One clock for twenty-one scenes.');
   }
 
   function startScene(index, keepScore) {
@@ -113,7 +120,8 @@ export function createGame(canvas, statusElement) {
     state.screen = 'play';
     if (!keepScore) state.score = 0;
     renderPanels();
-    if (index >= 15) playForgeClang();
+    if (index >= 18) playFrostChime();
+    else if (index >= 15) playForgeClang();
     else if (index >= 12) playArchiveBubbles();
     const scene = SCENES[index];
     announce(`${scene.title}: find ${scene.diffs.length} differences.`);
@@ -141,6 +149,13 @@ export function createGame(canvas, statusElement) {
     playFindChime(state.combo);
     if (remainingCount() === 0) {
       state.completed.add(state.sceneIndex);
+      // Time stars: judged against the scene's own clock, so a banked
+      // Marathon clock cannot buy a third star.
+      state.lastSceneStars = timeStarsForScene(state.sceneIndex, state.timeLeft);
+      const bestStars = state.sceneStars.get(state.sceneIndex) ?? 0;
+      if (state.lastSceneStars > bestStars) {
+        state.sceneStars.set(state.sceneIndex, state.lastSceneStars);
+      }
       state.lastScenePerfect =
         state.wrongGuessesThisScene === 0 && state.hintsThisScene === 0;
       if (state.lastScenePerfect) {
@@ -151,21 +166,21 @@ export function createGame(canvas, statusElement) {
       if (state.marathon) {
         // Bank the scene bonus into the one shared clock and run on.
         state.marathonClock = state.timeLeft + MARATHON_SCENE_BONUS;
-        if (state.sceneIndex >= 17) {
+        if (state.sceneIndex >= 20) {
           state.marathon = false;
           state.screen = 'win';
         } else {
           playSceneComplete();
           startScene(state.sceneIndex + 1, true);
           showMessage(`Scene banked — +${MARATHON_SCENE_BONUS}s on the Marathon clock.`, 2.6);
-          announce(`Marathon: scene ${state.sceneIndex + 1} of 18.`);
+          announce(`Marathon: scene ${state.sceneIndex + 1} of 21.`);
           return;
         }
       } else {
         state.screen = 'win';
       }
       playSceneComplete();
-      announce(`Scene complete. Score ${state.score}.`);
+      announce(`Scene complete. ${state.lastSceneStars} of 3 time stars. Score ${state.score}.`);
     } else {
       const comboNote = state.combo >= 3 ? ` Combo x${state.combo}!` : '';
       showMessage(`Found — ${diff.label}. +${gained} · ${remainingCount()} to go${comboNote}`);
@@ -234,9 +249,9 @@ export function createGame(canvas, statusElement) {
         startMarathon();
         return;
       }
-      for (let wi = 0; wi < 6; wi++) {
+      for (let wi = 0; wi < 7; wi++) {
         for (let s = 0; s < 3; s++) {
-          const rect = { x: 24 + wi * 206, y: 238 + s * 124, w: 190, h: 106 };
+          const rect = { x: 24 + wi * 176, y: 238 + s * 124, w: 166, h: 106 };
           if (pointInsideButton(rect, x, y)) {
             state.marathon = false;
             startScene(wi * 3 + s, true);
@@ -247,12 +262,13 @@ export function createGame(canvas, statusElement) {
       return;
     }
     if (state.screen === 'win') {
-      if (state.completed.size >= 18) {
+      if (state.completed.size >= 21) {
         state.completed = new Set();
         state.perfectScenes = new Set();
+        state.sceneStars = new Map();
         startScene(0, false);
       } else {
-        startScene((state.sceneIndex + 1) % 18, true);
+        startScene((state.sceneIndex + 1) % 21, true);
       }
       return;
     }
@@ -283,7 +299,7 @@ export function createGame(canvas, statusElement) {
     }
     if (state.screen === 'map') {
       if (key === 't' || key === 'T') { startMarathon(); return; }
-      const order = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', 'q', 'w', 'e', 'r', 'y', 'u'];
+      const order = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', 'q', 'w', 'e', 'r', 'y', 'u', 'i', 'o', 'p'];
       const index = order.indexOf(key);
       if (index >= 0) { state.marathon = false; startScene(index, true); }
       return;
@@ -346,7 +362,7 @@ export function createGame(canvas, statusElement) {
         state.timeLeft = 0;
         state.screen = 'timeout';
         announce(state.marathon
-          ? `Marathon over at scene ${state.sceneIndex + 1} of 18.`
+          ? `Marathon over at scene ${state.sceneIndex + 1} of 21.`
           : 'Time up.');
         state.marathon = false;
       }
@@ -371,16 +387,25 @@ export function createGame(canvas, statusElement) {
     requestAnimationFrame(frame);
   }
 
-  // Deterministic staging for screenshots: ?shot=cover|world6|urgent|hint
+  // Deterministic staging for screenshots: ?shot=cover|world7|urgent|hint
   function stageShot(name) {
     state.frozen = true;
-    const stage = (index, score, doneCount, foundCount, combo, timeLeft, message) => {
+    const stage = (index, score, doneCount, foundCount, combo, timeLeft, message, foundIndices) => {
       startScene(index, true);
       state.score = score;
+      // Keep the date-seeded Daily pill out of the staged frame.
+      state.dailySceneIndex = 0;
       state.completed = new Set(Array.from({ length: doneCount }, (_, i) => i));
       state.perfectScenes = new Set([0, 3, 6, 9].filter((i) => i < doneCount));
+      state.sceneStars = new Map(
+        Array.from({ length: doneCount }, (_, i) => [i, i % 4 === 3 ? 2 : 3]));
       const scene = SCENES[index];
-      for (const diff of scene.diffs.slice(0, foundCount)) {
+      // Found markers spread across the panel, not clustered in the
+      // first corner the diff list happens to start in.
+      const picks = foundIndices
+        ? foundIndices.map((i) => scene.diffs[i])
+        : scene.diffs.slice(0, foundCount);
+      for (const diff of picks) {
         state.found.add(diff.id);
         state.foundAt.set(diff.id, state.now - 2);
       }
@@ -390,25 +415,33 @@ export function createGame(canvas, statusElement) {
       showMessage(message, 999);
     };
     if (name === 'cover') {
-      // The Heart of the Mountain mid-Marathon: streak flame lit,
-      // Marathon pill on, six gold rings down, eight drifts hiding.
-      stage(17, 21450, 17, 6, 6, 132, 'Found — the phoenix has flown. +1,050 · 8 to go');
+      // The Midnight Express mid-Marathon, last scene of twenty-one:
+      // streak flame lit, Marathon pill on, six gold rings down over
+      // the warm carriage, nine drifts still hiding.
+      stage(20, 28640, 20, 6, 6, 132,
+        "Found — the fox's scarf turns violet. +1,050 · 9 to go",
+        [1, 6, 8, 10, 11, 13]);
       state.marathon = true;
       state.marathonClock = 132;
-      state.perfectScenes = new Set([0, 1, 2, 3, 6, 7, 9, 12, 15]);
-    } else if (name === 'world6') {
-      stage(15, 15230, 15, 5, 4, 96, 'Found — the hammer has left the anvil. +570 · 7 to go');
-      state.perfectScenes = new Set([0, 1, 2, 3, 6, 9, 12]);
+      state.perfectScenes = new Set([0, 1, 2, 3, 6, 7, 9, 12, 15, 18]);
+    } else if (name === 'world7') {
+      // The Aurora Platform: bright snow, aurora sky, the clockwork
+      // locomotive waiting — the new seventh world in full colour.
+      stage(18, 24180, 18, 5, 4, 96,
+        'Found — the platform signal turns green. +570 · 8 to go',
+        [0, 2, 5, 9, 12]);
+      state.perfectScenes = new Set([0, 1, 2, 3, 6, 9, 12, 15]);
     } else if (name === 'urgent') {
       stage(16, 18940, 16, 10, 2, 9, 'Three drifts left and the dragon is stirring…');
       state.perfectScenes = new Set([0, 1, 2, 3, 6, 7, 9, 12]);
     } else if (name === 'hint') {
-      stage(16, 16780, 16, 6, 3, 88, '');
-      const scene = SCENES[16];
+      // The hint lens glowing on the decorated pine, cooldown running.
+      stage(19, 25930, 19, 6, 3, 88, '', [1, 3, 7, 8, 9, 11]);
+      const scene = SCENES[19];
       state.hintDiff = scene.diffs[6];
       state.hintUntil = state.now + 999;
       state.hintReadyAt = state.now + 12;
-      state.perfectScenes = new Set([0, 1, 2, 3, 6, 7, 9, 12]);
+      state.perfectScenes = new Set([0, 1, 2, 3, 6, 7, 9, 12, 15, 18]);
       showMessage(`The lens glows: ${state.hintDiff.label}. −150 pts`, 999);
     }
     paint();

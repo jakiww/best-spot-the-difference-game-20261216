@@ -1,5 +1,6 @@
 // audio.js — tiny WebAudio chimes, synthesized offline: a soft tick-tock
-// heartbeat, a bell for each find, a dull thunk for a wrong guess.
+// heartbeat, a bell for each find, a dull thunk for a wrong guess, and
+// a signature sound for the last three worlds — bubbles, anvil, ice bells.
 
 let context = null;
 let muted = false;
@@ -65,6 +66,21 @@ export function playForgeClang() {
   }
   tone(73, ctx.currentTime, 0.9, 'sine', 0.14);
   tone(98, ctx.currentTime + 0.12, 0.8, 'sine', 0.1);
+}
+
+/** Ice-bell chimes for entering the Frostbound Station. */
+export function playFrostChime() {
+  const ctx = ensureContext();
+  if (!ctx) return;
+  // High glassy bells over a soft low shimmer, like icicles in wind.
+  for (const [freq, delay, gain] of [
+    [1568, 0, 0.08], [2093, 0.11, 0.07], [2637, 0.23, 0.06], [3136, 0.37, 0.045],
+  ]) {
+    tone(freq, ctx.currentTime + delay, 0.85, 'sine', gain);
+    tone(freq * 2.76, ctx.currentTime + delay, 0.3, 'sine', gain * 0.32);
+  }
+  tone(392, ctx.currentTime, 1.1, 'triangle', 0.05);
+  tone(587, ctx.currentTime + 0.18, 0.9, 'triangle', 0.035);
 }
 
 export function playWrongThunk() {

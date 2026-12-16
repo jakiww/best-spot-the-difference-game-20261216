@@ -1,7 +1,7 @@
-// differences.js — the Atlas registry: six worlds, eighteen scenes, 176
-// hidden differences. Each scene declares its differences with a centre and
-// a forgiving radius; the right panel paints with every id applied, the
-// left panel with none.
+// differences.js — the Atlas registry: seven worlds, twenty-one scenes,
+// 218 hidden differences. Each scene declares its differences with a
+// centre and a forgiving radius; the right panel paints with every id
+// applied, the left panel with none.
 
 import { observatoryScenes } from './scenes-observatory.js';
 import { workshopScenes } from './scenes-workshop.js';
@@ -9,6 +9,7 @@ import { libraryScenes } from './scenes-library.js';
 import { glasshouseScenes } from './scenes-glasshouse.js';
 import { archiveScenes } from './scenes-archive.js';
 import { emberScenes } from './scenes-ember.js';
+import { frostScenes } from './scenes-frost.js';
 
 export const WORLDS = [
   { name: 'The Observatory', motto: 'Stars, brass and one sleepy owl', accent: '#8fb8e8' },
@@ -17,6 +18,7 @@ export const WORLDS = [
   { name: 'The Glasshouse', motto: 'Twelve drifts hide in the twilight', accent: '#8ad9a8' },
   { name: 'The Sunken Archive', motto: 'The last pages slipped beneath the sea', accent: '#6ad9d2' },
   { name: 'The Ember Forge', motto: 'Where the spare gears sleep in fire', accent: '#ff9a5a' },
+  { name: 'The Frostbound Station', motto: 'The last train leaves under the aurora', accent: '#a8e6ff' },
 ];
 
 export const SCENES = [
@@ -26,15 +28,28 @@ export const SCENES = [
   ...glasshouseScenes,
   ...archiveScenes,
   ...emberScenes,
+  ...frostScenes,
 ];
 
 export const TOTAL_DIFFERENCES = SCENES.reduce((sum, scene) => sum + scene.diffs.length, 0);
 
-/** Seconds on the clock for a scene: generous early, tightest in the Ember Forge. */
+/** Seconds on the clock for a scene: generous early, tightest at the Frostbound Station. */
 export function sceneTimeLimit(sceneIndex) {
   const scene = SCENES[sceneIndex];
   const world = Math.floor(sceneIndex / 3);
   return 55 + scene.diffs.length * 11 - world * 6;
+}
+
+/**
+ * Time stars for a charted scene: three for finishing with at least
+ * half the scene's own clock to spare, two for a quarter, else one.
+ * Shown on the win screen, the map cards and the progress nodes.
+ */
+export function timeStarsForScene(sceneIndex, timeLeft) {
+  const fraction = timeLeft / sceneTimeLimit(sceneIndex);
+  if (fraction >= 0.5) return 3;
+  if (fraction >= 0.25) return 2;
+  return 1;
 }
 
 /** Hit-test a panel-space point against a scene's unfound differences. */
@@ -75,9 +90,9 @@ export function worldMedal(perfectScenes, worldIndex) {
 /** Structural self-check used by the staging shots and the console. */
 export function validateAtlas() {
   const problems = [];
-  if (SCENES.length !== 18) problems.push(`expected 18 scenes, found ${SCENES.length}`);
-  if (TOTAL_DIFFERENCES !== 176) {
-    problems.push(`expected 176 differences, found ${TOTAL_DIFFERENCES}`);
+  if (SCENES.length !== 21) problems.push(`expected 21 scenes, found ${SCENES.length}`);
+  if (TOTAL_DIFFERENCES !== 218) {
+    problems.push(`expected 218 differences, found ${TOTAL_DIFFERENCES}`);
   }
   const seen = new Set();
   for (const scene of SCENES) {
