@@ -298,6 +298,51 @@ export const workshopScenes = [
         ctx.fillStyle = '#1d1526';
         ctx.beginPath(); ctx.arc(376, 429, 2.2, 0, Math.PI * 2); ctx.fill();
       }
+      // moonlight shaft from the arched window, dust turning inside it
+      ctx.save();
+      const shaft = ctx.createLinearGradient(60, 60, 330, 392);
+      shaft.addColorStop(0, 'rgba(190,220,255,0.20)');
+      shaft.addColorStop(1, 'rgba(190,220,255,0)');
+      ctx.fillStyle = shaft;
+      ctx.beginPath();
+      ctx.moveTo(44, 52); ctx.lineTo(126, 52); ctx.lineTo(356, 392); ctx.lineTo(150, 392);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      paintDustMotesInLight(ctx, 2202, 210, 230, 130, 130, 46, '#ffe9b8');
+      // hanging chains with hooks and a spare pendulum bob
+      ctx.strokeStyle = 'rgba(30,20,12,0.9)';
+      ctx.lineWidth = 3;
+      for (const [cx, len] of [[196, 74], [404, 58], [516, 92]]) {
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath(); ctx.moveTo(cx, 14); ctx.lineTo(cx, 14 + len); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(cx, 22 + len, 9, 0.4, Math.PI * 1.5); ctx.stroke();
+      }
+      const bobGrad = ctx.createRadialGradient(398, 84, 2, 404, 92, 17);
+      bobGrad.addColorStop(0, '#ffe9a8'); bobGrad.addColorStop(1, '#a87f36');
+      ctx.fillStyle = bobGrad;
+      ctx.beginPath(); ctx.arc(404, 92, 15, 0, Math.PI * 2); ctx.fill();
+      // woven rug + scattered floor gears
+      ctx.fillStyle = '#6e3040';
+      ctx.beginPath(); ctx.ellipse(250, 448, 190, 24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#c9a24d'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(250, 448, 168, 18, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(250, 448, 120, 12, 0, 0, Math.PI * 2); ctx.stroke();
+      paintGear(ctx, 96, 442, 17, 10, '#8a6a3b', '#4e341e', 0.4);
+      paintGear(ctx, 428, 450, 13, 9, '#a87f36', '#4e341e', 1.1);
+      // cobweb in the high corner
+      ctx.strokeStyle = 'rgba(240,235,220,0.4)';
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 4) * Math.PI * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(560, 0);
+        ctx.lineTo(560 - Math.cos(a) * 86, Math.sin(a) * 86);
+        ctx.stroke();
+      }
+      for (const r of [26, 48, 70]) {
+        ctx.beginPath(); ctx.arc(560, 0, r, Math.PI * 0.5, Math.PI); ctx.stroke();
+      }
       paintGrainAndVignette(ctx, this.seed);
     },
   },

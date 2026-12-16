@@ -155,6 +155,45 @@ export const observatoryScenes = [
       ctx.strokeStyle = '#241a2e'; ctx.lineWidth = 9; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(560, 386); ctx.quadraticCurveTo(500, 362, 428, 366); ctx.stroke();
       paintOwl(ctx, 452, 330, 1.05, '#6b4a2f', v.has('owl-awake'));
+      // aurora ribbons over the hills — the sky earns its keep
+      for (const [offset, color, alpha] of [[0, '#5ad9a8', 0.20], [26, '#6ab8e8', 0.15], [52, '#b89ae8', 0.12]]) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(-20, 210 + offset);
+        for (let x = -20; x <= 580; x += 60) {
+          ctx.quadraticCurveTo(x + 30, 168 + offset + Math.sin(x * 0.02 + offset) * 22, x + 60, 204 + offset);
+        }
+        for (let x = 580; x >= -20; x -= 60) {
+          ctx.quadraticCurveTo(x - 30, 236 + offset + Math.sin(x * 0.02 + offset) * 18, x - 60, 248 + offset);
+        }
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      // a second, smaller dome on the far hill
+      ctx.fillStyle = '#352c56';
+      ctx.fillRect(56, 348, 74, 66);
+      ctx.beginPath(); ctx.arc(93, 350, 44, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffc46b';
+      roundedRectPath(ctx, 84, 372, 17, 26, 8); ctx.fill();
+      // fence line + stepping stones up to the tower door
+      ctx.strokeStyle = '#241a38';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 446); ctx.lineTo(196, 436); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(364, 436); ctx.lineTo(560, 448); ctx.stroke();
+      for (let x = 12; x < 196; x += 34) {
+        ctx.beginPath(); ctx.moveTo(x, 428); ctx.lineTo(x, 458); ctx.stroke();
+      }
+      for (let x = 380; x < 560; x += 34) {
+        ctx.beginPath(); ctx.moveTo(x, 430); ctx.lineTo(x, 460); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(220,215,240,0.5)';
+      for (const [sx, sy, sr] of [[280, 462, 20], [272, 478, 24], [284, 492, 27]]) {
+        ctx.beginPath(); ctx.ellipse(sx, sy - 14, sr, 6, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      paintDustMotesInLight(ctx, 1101, 280, 330, 180, 110, 34, '#ffd98a');
       paintGrainAndVignette(ctx, this.seed);
     },
   },

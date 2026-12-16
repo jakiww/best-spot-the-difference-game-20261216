@@ -1,7 +1,8 @@
-// ui.js — the Atlas chrome around the two panels: brass header, remaining
-// counter medallion, timer bar that reddens under pressure, twelve-node
-// progress map, hint button with cooldown sweep, and the title / map /
-// victory screens. Everything is canvas-drawn in one cohesive style.
+// ui.js — the Atlas chrome around the two panels: brass header with the
+// streak flame, remaining counter medallion, timer bar that reddens under
+// pressure, fifteen-node progress map, hint button with cooldown sweep,
+// perfect-scene badges, and the title / map / victory screens. Everything
+// is canvas-drawn in one cohesive style.
 
 import { PANEL_W, PANEL_H, radialGlow, roundedRectPath, paintGear } from './render.js';
 import { SCENES, WORLDS, TOTAL_DIFFERENCES } from './differences.js';
@@ -38,6 +39,66 @@ function paintBackdrop(ctx, time) {
   ctx.strokeRect(16, 16, VIEW_W - 32, VIEW_H - 32);
 }
 
+/** A layered flame that grows with the find streak — polish you can see. */
+export function paintStreakFlame(ctx, x, y, streak, time) {
+  const scale = 0.58 + Math.min(6, streak) * 0.07;
+  const flicker = 1 + Math.sin(time * 11) * 0.07;
+  radialGlow(ctx, x, y, 44 * scale, '#ff8a3d', 0.55);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale * flicker);
+  for (const [w, h, color] of [[17, 34, '#e85a2e'], [12, 26, '#ff9a3d'], [7, 17, '#ffd98a']]) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -h);
+    ctx.quadraticCurveTo(w, -h * 0.25, w * 0.62, h * 0.42);
+    ctx.quadraticCurveTo(w * 0.3, h * 0.78, 0, h * 0.78);
+    ctx.quadraticCurveTo(-w * 0.3, h * 0.78, -w * 0.62, h * 0.42);
+    ctx.quadraticCurveTo(-w, -h * 0.25, 0, -h);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Gold star badge for a scene charted with no wrong guess and no hint. */
+export function paintPerfectBadge(ctx, x, y, radius, label) {
+  radialGlow(ctx, x, y, radius * 2.1, '#ffd98a', 0.6);
+  ctx.fillStyle = '#3d2f5e';
+  ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#ffd98a';
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const r = i % 2 === 0 ? radius * 0.62 : radius * 0.27;
+    const px = x + Math.cos(a) * r;
+    const py = y + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath(); ctx.fill();
+  if (label) {
+    ctx.font = 'bold 15px Georgia, serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, x + radius + 10, y + 5);
+  }
+}
+
+/** Pill naming today's double-points Daily Drift scene. */
+export function paintDailyDriftPill(ctx, x, y, sceneTitle) {
+  const label = `☀ DAILY DRIFT ×2 · ${sceneTitle}`;
+  ctx.font = 'bold 15px Georgia, serif';
+  const w = ctx.measureText(label).width + 34;
+  ctx.fillStyle = 'rgba(61,47,94,0.95)';
+  roundedRectPath(ctx, x, y, w, 32, 16); ctx.fill();
+  ctx.strokeStyle = '#6ad9d2'; ctx.lineWidth = 2.2;
+  roundedRectPath(ctx, x, y, w, 32, 16); ctx.stroke();
+  ctx.fillStyle = '#c9f2ee';
+  ctx.textAlign = 'left';
+  ctx.fillText(label, x + 17, y + 21);
+  return w;
+}
+
 function paintHeader(ctx, state) {
   const scene = SCENES[state.sceneIndex];
   const world = WORLDS[Math.floor(state.sceneIndex / 3)];
@@ -51,15 +112,23 @@ function paintHeader(ctx, state) {
   ctx.textAlign = 'right';
   ctx.fillStyle = DIM;
   ctx.font = '600 14px Georgia, serif';
-  ctx.fillText(`SCENE ${state.sceneIndex + 1} OF 12 · ${TOTAL_DIFFERENCES} DRIFTS IN THE ATLAS`, 1240, 44);
+  ctx.fillText(`SCENE ${state.sceneIndex + 1} OF 15 · ${TOTAL_DIFFERENCES} DRIFTS IN THE ATLAS`, 1240, 44);
   ctx.fillStyle = INK;
   ctx.font = 'bold 26px Georgia, serif';
   ctx.fillText(`Score ${state.score.toLocaleString('en-US')}`, 1240, 78);
   if (state.combo > 1) {
+    // The streak flame sits left of the score, growing with every find.
+    const scoreWidth = ctx.measureText(`Score ${state.score.toLocaleString('en-US')}`).width;
+    ctx.font = 'bold 20px Georgia, serif';
+    const streakLabel = `STREAK x${state.combo}`;
+    const streakWidth = ctx.measureText(streakLabel).width;
+    paintStreakFlame(ctx, 1240 - scoreWidth - 34 - streakWidth - 20, 64, state.combo, state.now);
     ctx.fillStyle = '#ffb84d';
-    ctx.font = 'bold 19px Georgia, serif';
-    ctx.fillText(`COMBO x${state.combo}  ·  `, 1052, 78);
+    ctx.fillText(streakLabel, 1240 - scoreWidth - 34, 78);
     ctx.fillStyle = INK;
+  }
+  if (state.sceneIndex === state.dailySceneIndex) {
+    paintDailyDriftPill(ctx, 336, 18, scene.title);
   }
 }
 
@@ -209,16 +278,17 @@ function paintTimerBar(ctx, state) {
 }
 
 function paintProgressMap(ctx, state) {
-  const startX = 228;
+  const startX = 240;
+  const step = 56;
   const y = 655;
   ctx.strokeStyle = 'rgba(201,162,77,0.45)';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(startX, y);
-  ctx.lineTo(startX + 11 * 62, y);
+  ctx.lineTo(startX + 14 * step, y);
   ctx.stroke();
   SCENES.forEach((scene, i) => {
-    const x = startX + i * 62;
+    const x = startX + i * step;
     const world = WORLDS[Math.floor(i / 3)];
     const done = state.completed.has(i);
     const current = i === state.sceneIndex;
@@ -230,13 +300,13 @@ function paintProgressMap(ctx, state) {
     ctx.fillStyle = done || current ? '#241c42' : DIM;
     ctx.font = 'bold 14px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(done ? '✓' : String(i + 1), x, y + 5);
+    ctx.fillText(state.perfectScenes.has(i) ? '★' : done ? '✓' : String(i + 1), x, y + 5);
     ctx.fillStyle = DIM;
     ctx.font = '600 11px Georgia, serif';
     ctx.fillText(`${scene.diffs.length} drifts`, x, y + 34);
   });
   WORLDS.forEach((world, wi) => {
-    const x = startX + wi * 3 * 62 + 62;
+    const x = startX + wi * 3 * step + step;
     ctx.fillStyle = world.accent;
     ctx.font = '600 12px Georgia, serif';
     ctx.textAlign = 'center';
@@ -307,7 +377,7 @@ export function paintPlayScreen(ctx, state, panels, time) {
   ctx.restore();
   paintCounterMedallion(ctx, state, time);
   paintTimerBar(ctx, state);
-  paintButton(ctx, MAP_BUTTON, 'Atlas Map', 'Esc · all 12 scenes', true, 0);
+  paintButton(ctx, MAP_BUTTON, 'Atlas Map', 'Esc · all 15 scenes', true, 0);
   const cooldown = Math.max(0, (state.hintReadyAt - state.now) / state.hintCooldown);
   paintButton(ctx, HINT_BUTTON, '✦ Hint',
     cooldown > 0 ? `ready in ${Math.ceil(state.hintReadyAt - state.now)}s` : 'H · −150 pts',
@@ -340,7 +410,7 @@ export function paintTitleScreen(ctx, state, panels, time) {
   ctx.fillText('ATLAS', VIEW_W / 2, 282);
   ctx.fillStyle = DIM;
   ctx.font = 'italic 21px Georgia, serif';
-  ctx.fillText('Twelve scenes. Four worlds. One hundred and one quiet drifts.', VIEW_W / 2, 326);
+  ctx.fillText('Fifteen scenes. Five worlds. One hundred and thirty-seven quiet drifts.', VIEW_W / 2, 326);
   ctx.font = '18px Georgia, serif';
   ctx.fillText('Click a difference in either picture — or steer the reticle with arrow keys and press Enter.', VIEW_W / 2, 386);
   ctx.fillText('Hints cost points. Wrong guesses cost time. The clock always runs.', VIEW_W / 2, 416);
@@ -358,7 +428,7 @@ export function paintTitleScreen(ctx, state, panels, time) {
   ctx.restore();
   ctx.fillStyle = DIM;
   ctx.font = '600 14px Georgia, serif';
-  ctx.fillText('Observatory · Workshop · Map Library · Glasshouse', VIEW_W / 2, 576);
+  ctx.fillText('Observatory · Workshop · Map Library · Glasshouse · Sunken Archive', VIEW_W / 2, 576);
 }
 
 export function paintMapScreen(ctx, state, time) {
@@ -371,43 +441,50 @@ export function paintMapScreen(ctx, state, time) {
   ctx.font = 'bold 44px Georgia, serif';
   ctx.fillText('Choose a Scene', VIEW_W / 2, 114);
   WORLDS.forEach((world, wi) => {
-    const x = 70 + wi * 298;
+    const x = 36 + wi * 246;
     ctx.fillStyle = world.accent;
-    ctx.font = 'bold 20px Georgia, serif';
-    ctx.fillText(world.name, x + 132, 172);
+    ctx.font = 'bold 18px Georgia, serif';
+    ctx.fillText(world.name, x + 111, 172);
     ctx.fillStyle = DIM;
-    ctx.font = 'italic 14.5px Georgia, serif';
-    ctx.fillText(world.motto, x + 132, 196);
+    ctx.font = 'italic 13px Georgia, serif';
+    ctx.fillText(world.motto, x + 111, 196);
     for (let s = 0; s < 3; s++) {
       const index = wi * 3 + s;
       const scene = SCENES[index];
       const y = 222 + s * 138;
       const done = state.completed.has(index);
+      const perfect = state.perfectScenes.has(index);
+      const daily = index === state.dailySceneIndex;
       const current = index === state.sceneIndex;
       ctx.fillStyle = current ? '#3d2f5e' : '#26204a';
-      roundedRectPath(ctx, x, y, 264, 118, 16); ctx.fill();
-      ctx.strokeStyle = current ? '#ffd98a' : 'rgba(201,162,77,0.55)';
-      ctx.lineWidth = current ? 3.4 : 2.2;
-      roundedRectPath(ctx, x, y, 264, 118, 16); ctx.stroke();
+      roundedRectPath(ctx, x, y, 222, 118, 16); ctx.fill();
+      ctx.strokeStyle = current ? '#ffd98a' : daily ? '#6ad9d2' : 'rgba(201,162,77,0.55)';
+      ctx.lineWidth = current || daily ? 3.4 : 2.2;
+      roundedRectPath(ctx, x, y, 222, 118, 16); ctx.stroke();
       ctx.fillStyle = world.accent;
-      ctx.font = 'bold 30px Georgia, serif';
+      ctx.font = 'bold 27px Georgia, serif';
       ctx.textAlign = 'left';
-      ctx.fillText(String(index + 1), x + 20, y + 48);
+      ctx.fillText(String(index + 1), x + 16, y + 46);
       ctx.fillStyle = INK;
-      ctx.font = 'bold 19px Georgia, serif';
-      ctx.fillText(scene.title, x + 62, y + 42);
+      ctx.font = 'bold 16.5px Georgia, serif';
+      ctx.fillText(scene.title, x + 54, y + 40);
       ctx.fillStyle = DIM;
-      ctx.font = '600 15px Georgia, serif';
-      ctx.fillText(`${scene.diffs.length} differences`, x + 62, y + 68);
-      ctx.fillStyle = done ? '#8ad9a8' : DIM;
-      ctx.font = '600 15px Georgia, serif';
-      ctx.fillText(done ? '✓ charted' : 'not yet charted', x + 62, y + 94);
+      ctx.font = '600 14px Georgia, serif';
+      ctx.fillText(`${scene.diffs.length} differences`, x + 54, y + 66);
+      ctx.fillStyle = perfect ? '#ffd98a' : done ? '#8ad9a8' : DIM;
+      ctx.font = '600 14px Georgia, serif';
+      ctx.fillText(perfect ? '★ perfect' : done ? '✓ charted' : 'not yet charted', x + 54, y + 92);
+      if (daily) {
+        ctx.fillStyle = '#6ad9d2';
+        ctx.font = 'bold 12.5px Georgia, serif';
+        ctx.fillText('☀ DAILY ×2', x + 140, y + 92);
+      }
       ctx.textAlign = 'center';
     }
   });
   ctx.fillStyle = DIM;
   ctx.font = '600 15px Georgia, serif';
-  ctx.fillText('Click a scene, or press 1–9, 0, −, =  ·  Esc returns', VIEW_W / 2, 676);
+  ctx.fillText('Click a scene, or press 1–9, 0, −, =, Q, W, E  ·  Esc returns', VIEW_W / 2, 676);
 }
 
 export function paintWinScreen(ctx, state, panels, time) {
@@ -416,7 +493,7 @@ export function paintWinScreen(ctx, state, panels, time) {
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   radialGlow(ctx, VIEW_W / 2, 300, 340, '#ffb84d', 0.45);
   const scene = SCENES[state.sceneIndex];
-  const allDone = state.completed.size >= 12;
+  const allDone = state.completed.size >= 15;
   ctx.textAlign = 'center';
   ctx.fillStyle = BRASS;
   ctx.font = '600 17px Georgia, serif';
@@ -428,9 +505,12 @@ export function paintWinScreen(ctx, state, panels, time) {
   ctx.font = 'italic 20px Georgia, serif';
   ctx.fillText(
     allDone
-      ? `All ${TOTAL_DIFFERENCES} differences across twelve scenes — final score ${state.score.toLocaleString('en-US')}.`
+      ? `All ${TOTAL_DIFFERENCES} differences across fifteen scenes — final score ${state.score.toLocaleString('en-US')}.`
       : `All ${scene.diffs.length} differences found with ${Math.ceil(state.timeLeft)}s to spare · score ${state.score.toLocaleString('en-US')}`,
     VIEW_W / 2, 342);
+  if (state.lastScenePerfect) {
+    paintPerfectBadge(ctx, VIEW_W / 2 - 148, 362, 21, 'PERFECT — no wrong guess, no hint · +1,000');
+  }
   ctx.fillStyle = '#3d2f5e';
   roundedRectPath(ctx, VIEW_W / 2 - 190, 386, 380, 66, 33); ctx.fill();
   ctx.strokeStyle = BRASS; ctx.lineWidth = 3;

@@ -37,6 +37,23 @@ export function playFindChime(combo) {
   tone(base, ctx.currentTime, 0.34, 'sine', 0.16);
   tone(base * 1.5, ctx.currentTime + 0.07, 0.42, 'sine', 0.12);
   tone(base * 2, ctx.currentTime + 0.14, 0.5, 'triangle', 0.07);
+  // A hot streak earns a rising arpeggio over the chime — the flame
+  // in the header should be audible, not just visible.
+  if (combo >= 3) {
+    const steps = Math.min(combo, 7);
+    for (let i = 0; i < steps; i++) {
+      tone(base * Math.pow(1.335, i / 2), ctx.currentTime + 0.2 + i * 0.055, 0.3, 'triangle', 0.06);
+    }
+  }
+}
+
+/** A low, bubbling arpeggio for entering the Sunken Archive. */
+export function playArchiveBubbles() {
+  const ctx = ensureContext();
+  if (!ctx) return;
+  for (let i = 0; i < 6; i++) {
+    tone(320 + i * 90, ctx.currentTime + i * 0.09, 0.22, 'sine', 0.07);
+  }
 }
 
 export function playWrongThunk() {

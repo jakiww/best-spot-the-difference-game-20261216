@@ -610,6 +610,32 @@ export const glasshouseScenes = [
         ctx.beginPath(); ctx.arc(311, 430, 4, 0.3, Math.PI - 0.3); ctx.stroke();
         ctx.beginPath(); ctx.arc(322, 430, 4, 0.3, Math.PI - 0.3); ctx.stroke();
       }
+      // hanging vine curtains fill the conservatory's dark middle
+      const vineRnd = seededRandom(3313);
+      for (const vx of [168, 228, 336, 402]) {
+        const len = 120 + vineRnd() * 90;
+        ctx.strokeStyle = 'rgba(46,110,74,0.85)';
+        ctx.lineWidth = 3.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(vx, 58);
+        ctx.quadraticCurveTo(vx + 14, 58 + len * 0.55, vx - 6, 58 + len);
+        ctx.stroke();
+        ctx.fillStyle = '#3a8a5e';
+        for (let leaf = 0; leaf < 7; leaf++) {
+          const t = leaf / 7;
+          const lx = vx + Math.sin(t * 5 + vx) * 12;
+          const ly = 66 + len * t;
+          ctx.beginPath();
+          ctx.ellipse(lx + (leaf % 2 ? 11 : -11), ly, 12, 5, leaf % 2 ? 0.8 : -0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#e8a2c9';
+        ctx.beginPath(); ctx.arc(vx - 6, 62 + len, 6, 0, Math.PI * 2); ctx.fill();
+      }
+      // firefly clusters drifting through the middle air
+      paintDustMotesInLight(ctx, 4411, 280, 262, 210, 84, 52, '#ffe9a8');
+      paintDustMotesInLight(ctx, 4412, 140, 330, 90, 60, 26, '#c9f2c9');
       paintGrainAndVignette(ctx, this.seed);
     },
   },

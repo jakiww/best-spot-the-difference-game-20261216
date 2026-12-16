@@ -406,6 +406,150 @@ export function paintWoodPlanks(ctx, y, h, base, dark) {
  * denser toward the shaft's bright core. Pure decoration — identical in
  * both panels, so it never reads as a difference.
  */
+/** God-rays slanting through deep water, seeded so panels agree. */
+export function paintLightRaysUnderWater(ctx, seed, count, alpha) {
+  const rnd = seededRandom(seed);
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const topX = rnd() * PANEL_W;
+    const width = 26 + rnd() * 58;
+    const slant = 90 + rnd() * 130;
+    const g = ctx.createLinearGradient(topX, 0, topX + slant, PANEL_H);
+    g.addColorStop(0, `rgba(190,240,232,${alpha})`);
+    g.addColorStop(1, 'rgba(190,240,232,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(topX, -10);
+    ctx.lineTo(topX + width, -10);
+    ctx.lineTo(topX + width + slant, PANEL_H);
+    ctx.lineTo(topX + slant, PANEL_H);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** A rising column of bubbles with bright rims, seeded per column. */
+export function paintBubbleTrail(ctx, seed, x, baseY, count, rise) {
+  const rnd = seededRandom(seed);
+  for (let i = 0; i < count; i++) {
+    const t = i / Math.max(1, count - 1);
+    const bx = x + Math.sin(t * 9 + seed) * 13 + (rnd() - 0.5) * 8;
+    const by = baseY - t * rise;
+    const r = 3 + rnd() * 6.5;
+    ctx.save();
+    ctx.globalAlpha = 0.5 + rnd() * 0.4;
+    ctx.strokeStyle = '#dff6f2';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.arc(bx - r * 0.35, by - r * 0.35, r * 0.28, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** Branching staghorn coral: recursive limbs with pale growing tips. */
+export function paintCoralBranch(ctx, x, y, scale, color) {
+  function limb(lx, ly, angle, length, width, depth) {
+    const tipX = lx + Math.cos(angle) * length;
+    const tipY = ly + Math.sin(angle) * length;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(tipX, tipY); ctx.stroke();
+    if (depth === 0) {
+      ctx.fillStyle = '#fff0e8';
+      ctx.beginPath(); ctx.arc(tipX, tipY, width * 0.62, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    limb(tipX, tipY, angle - 0.42, length * 0.74, width * 0.72, depth - 1);
+    limb(tipX, tipY, angle + 0.36, length * 0.8, width * 0.76, depth - 1);
+    if (depth > 1) limb(tipX, tipY, angle + 0.02, length * 0.66, width * 0.66, depth - 1);
+  }
+  limb(x, y, -Math.PI / 2, 44 * scale, 11 * scale, 3);
+  limb(x - 16 * scale, y, -Math.PI / 2 - 0.3, 32 * scale, 8 * scale, 2);
+  limb(x + 16 * scale, y, -Math.PI / 2 + 0.3, 30 * scale, 8 * scale, 2);
+}
+
+/** Swaying kelp fronds rooted at the panel floor. */
+export function paintSeaweedFronds(ctx, seed, x, baseY, count, height, color) {
+  const rnd = seededRandom(seed);
+  for (let i = 0; i < count; i++) {
+    const fx = x + (rnd() - 0.5) * 54;
+    const fh = height * (0.66 + rnd() * 0.5);
+    const sway = (rnd() - 0.5) * 46;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 6.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(fx, baseY);
+    ctx.quadraticCurveTo(fx + sway, baseY - fh * 0.55, fx + sway * 1.7, baseY - fh);
+    ctx.stroke();
+    ctx.fillStyle = color;
+    for (let leaf = 1; leaf <= 3; leaf++) {
+      const t = leaf / 4;
+      const lx = fx + sway * t * 1.5;
+      const ly = baseY - fh * t;
+      ctx.beginPath();
+      ctx.ellipse(lx + (leaf % 2 ? 10 : -10), ly, 11, 4.6, leaf % 2 ? 0.7 : -0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+/** A translucent jellyfish: domed bell, scalloped skirt, trailing arms. */
+export function paintJellyfish(ctx, x, y, scale, color) {
+  radialGlow(ctx, x, y, 58 * scale, color, 0.45);
+  ctx.save();
+  ctx.globalAlpha = 0.88;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 30 * scale, 24 * scale, 0, Math.PI, 0);
+  ctx.quadraticCurveTo(x + 18 * scale, y + 12 * scale, x + 8 * scale, y + 6 * scale);
+  ctx.quadraticCurveTo(x, y + 14 * scale, x - 8 * scale, y + 6 * scale);
+  ctx.quadraticCurveTo(x - 18 * scale, y + 12 * scale, x - 30 * scale, y);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.ellipse(x - 9 * scale, y - 12 * scale, 11 * scale, 7 * scale, -0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.75;
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const sx = x + (i - 2) * 11 * scale;
+    ctx.lineWidth = (i === 2 ? 5 : 3.4) * scale;
+    ctx.beginPath();
+    ctx.moveTo(sx, y + 8 * scale);
+    ctx.bezierCurveTo(
+      sx + 9 * scale, y + 30 * scale,
+      sx - 9 * scale, y + 48 * scale,
+      sx + 4 * scale, y + 72 * scale);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** A loose school of small fish, all facing one way. */
+export function paintFishSchool(ctx, seed, cx, cy, count, color, direction) {
+  const rnd = seededRandom(seed);
+  ctx.fillStyle = color;
+  for (let i = 0; i < count; i++) {
+    const fx = cx + (rnd() - 0.5) * 150;
+    const fy = cy + (rnd() - 0.5) * 64;
+    const s = 0.7 + rnd() * 0.7;
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.scale(direction * s, s);
+    ctx.beginPath(); ctx.ellipse(0, 0, 13, 6.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-11, 0); ctx.lineTo(-20, -7); ctx.lineTo(-20, 7);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(20,40,50,0.9)';
+    ctx.beginPath(); ctx.arc(7, -1.6, 1.9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = color;
+    ctx.restore();
+  }
+}
+
 export function paintDustMotesInLight(ctx, seed, cx, cy, spreadX, spreadY, count, tint) {
   const rnd = seededRandom(seed);
   for (let i = 0; i < count; i++) {

@@ -1,4 +1,4 @@
-// differences.js — the Atlas registry: four worlds, twelve scenes, 101
+// differences.js — the Atlas registry: five worlds, fifteen scenes, 137
 // hidden differences. Each scene declares its differences with a centre and
 // a forgiving radius; the right panel paints with every id applied, the
 // left panel with none.
@@ -7,12 +7,14 @@ import { observatoryScenes } from './scenes-observatory.js';
 import { workshopScenes } from './scenes-workshop.js';
 import { libraryScenes } from './scenes-library.js';
 import { glasshouseScenes } from './scenes-glasshouse.js';
+import { archiveScenes } from './scenes-archive.js';
 
 export const WORLDS = [
   { name: 'The Observatory', motto: 'Stars, brass and one sleepy owl', accent: '#8fb8e8' },
   { name: "The Clockmaker's Workshop", motto: 'Every wall keeps a different hour', accent: '#e8c98a' },
   { name: 'The Map Library', motto: 'Coastlines drift when nobody watches', accent: '#c9a2d9' },
   { name: 'The Glasshouse', motto: 'Twelve drifts hide in the twilight', accent: '#8ad9a8' },
+  { name: 'The Sunken Archive', motto: 'The last pages slipped beneath the sea', accent: '#6ad9d2' },
 ];
 
 export const SCENES = [
@@ -20,11 +22,12 @@ export const SCENES = [
   ...workshopScenes,
   ...libraryScenes,
   ...glasshouseScenes,
+  ...archiveScenes,
 ];
 
 export const TOTAL_DIFFERENCES = SCENES.reduce((sum, scene) => sum + scene.diffs.length, 0);
 
-/** Seconds on the clock for a scene: generous early, tight in the Glasshouse. */
+/** Seconds on the clock for a scene: generous early, tightest in the Sunken Archive. */
 export function sceneTimeLimit(sceneIndex) {
   const scene = SCENES[sceneIndex];
   const world = Math.floor(sceneIndex / 3);
@@ -49,9 +52,9 @@ export function differenceAt(scene, foundIds, x, y) {
 /** Structural self-check used by the staging shots and the console. */
 export function validateAtlas() {
   const problems = [];
-  if (SCENES.length !== 12) problems.push(`expected 12 scenes, found ${SCENES.length}`);
-  if (TOTAL_DIFFERENCES !== 101) {
-    problems.push(`expected 101 differences, found ${TOTAL_DIFFERENCES}`);
+  if (SCENES.length !== 15) problems.push(`expected 15 scenes, found ${SCENES.length}`);
+  if (TOTAL_DIFFERENCES !== 137) {
+    problems.push(`expected 137 differences, found ${TOTAL_DIFFERENCES}`);
   }
   const seen = new Set();
   for (const scene of SCENES) {
